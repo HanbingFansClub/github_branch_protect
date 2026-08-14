@@ -1,0 +1,45 @@
+name: Branch flow policy
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-branch-flow:
+    name: Validate branch flow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR source and target
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          case "$BASE_REF" in
+            main)
+              EXPECTED_HEAD="release"
+              ;;
+            release)
+              EXPECTED_HEAD="dev"
+              ;;
+            dev)
+              echo "PR into dev is allowed from $HEAD_REF."
+              exit 0
+              ;;
+            *)
+              echo "Unsupported target branch: $BASE_REF" >&2
+              exit 1
+              ;;
+          esac
+
+          if [[ "$HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]]; then
+            echo "PR into $BASE_REF must come from this repository." >&2
+            exit 1
+          fi
+
+          if [[ "$HEAD_REF" != "$EXPECTED_HEAD" ]]; then
+            echo "Only $EXPECTED_HEAD may be merged into $BASE_REF." >&2
+            exit 1
+          fi
