@@ -8,8 +8,10 @@ permissions:
 
 jobs:
   validate-branch-flow:
+    if: true
     name: Validate branch flow
     runs-on: ubuntu-latest
+
     steps:
       - name: Validate PR source and target
         env:
